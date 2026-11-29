@@ -156,7 +156,7 @@
 <?php /* ── Form actions ──────────────────────────────────────────────── */ ?>
 <div class="form-actions">
 
-    <?php /* "Confirm & Apply" — POST to apply (task-05). Passes through all params. */ ?>
+    <?php /* "Confirm & Apply" — POST to apply. Passes through all params. */ ?>
     <form method="post"
           action="<?= $this->url->href('FeatureSyncController', 'apply', ['plugin' => 'FeatureSync']) ?>"
           class="fs-apply-form"
@@ -173,6 +173,14 @@
         <?php foreach ($targetProjectIds as $tid): ?>
             <input type="hidden" name="target_project_ids[]" value="<?= (int)$tid ?>">
         <?php endforeach ?>
+
+        <?php if ($syncMode === 'replace'): ?>
+            <input type="hidden" name="confirmed" value="1">
+            <div data-slot="typed-confirm">
+                <label for="fs-confirmation"><?= t('Type “replace” to confirm') ?></label>
+                <input type="text" id="fs-confirmation" name="confirmation" required pattern="replace" autocomplete="off">
+            </div>
+        <?php endif ?>
 
         <button type="submit" class="btn btn-red fs-btn-apply">
             <?= t('Confirm &amp; Apply') ?>

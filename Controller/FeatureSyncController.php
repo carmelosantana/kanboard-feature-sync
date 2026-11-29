@@ -23,11 +23,7 @@ class FeatureSyncController extends BaseController
     /**
      * GET/POST — admin-only Feature Sync page.
      *
-     * Renders the 5-step workflow. Steps 1 (source project), 2 (feature types),
-     * and 3 (target projects + mode) are wired here; steps 4-5 come in later tasks.
-     *
-     * The form posts back to this same action so the controller can re-render with
-     * the user's selections retained (source project + feature checkboxes + targets + mode).
+     * Renders project, feature, and mode selection. The form posts to preview().
      *
      * @throws AccessForbiddenException when the current user is not an app admin
      */
@@ -191,6 +187,9 @@ class FeatureSyncController extends BaseController
     public function apply()
     {
         $this->requireAdmin();
+        if (! $this->request->isPost()) {
+            throw new AccessForbiddenException();
+        }
         $this->checkCSRFForm();
 
         /** @var FeatureSyncModel $featureSyncModel */
@@ -209,6 +208,13 @@ class FeatureSyncController extends BaseController
         // Guard: must have a source, at least one feature, and at least one target.
         if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($selectedFeatures)) {
             $this->flash->failure(t('Please select a source project, at least one feature, and at least one target project.'));
+            $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
+            return;
+        }
+
+        if ($syncMode === 'replace'
+            && (($postValues['confirmed'] ?? null) !== '1' || ($postValues['confirmation'] ?? null) !== 'replace')) {
+            $this->flash->failure(t('Type “replace” on the preview page to confirm replacement.'));
             $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
             return;
         }

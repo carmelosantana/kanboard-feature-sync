@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Require typing `replace` on the preview page before replacing target project features.
+- Replace the leftover Step 5 placeholder with directions to apply from the preview page (Kanboard #7649).
+
 ## 1.0.1 — 2026-07-03
 
 ### Fixed

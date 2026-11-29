@@ -17,13 +17,12 @@
                 <strong><?= t('Step 1') ?></strong> &mdash; <?= t('Select Source Project') ?>
             </div>
             <div class="accordion-content">
-                <p class="form-help">
-                    <?= t('Choose the project whose features you want to copy to other projects.') ?>
-                </p>
-
-                <div class="form-column">
-                    <label for="source_project_id"><?= t('Source Project') ?></label>
-                    <select id="fs-source-project" name="source_project_id" class="form-input">
+                <div class="form-column" data-slot="setting" data-width="md">
+                    <label for="fs-source-project"><?= t('Source Project') ?></label>
+                    <p id="fs-source-help" class="form-help" data-part="desc">
+                        <?= t('Choose the project whose features you want to copy to other projects.') ?>
+                    </p>
+                    <select id="fs-source-project" name="source_project_id" class="form-input" aria-describedby="fs-source-help">
                         <option value="0"><?= t('— choose a project —') ?></option>
                         <?php foreach ($projects as $projectId => $projectName): ?>
                             <?php if ((int)$projectId > 0): ?>
@@ -40,15 +39,15 @@
 
         <?php /* ── Step 2: Features ────────────────────────────────────────────── */ ?>
         <section class="accordion">
-            <div class="accordion-title">
+            <div class="accordion-title" id="fs-features-label">
                 <strong><?= t('Step 2') ?></strong> &mdash; <?= t('Choose Features to Copy') ?>
             </div>
-            <div class="accordion-content">
-                <p class="form-help">
+            <div class="accordion-content" data-slot="setting" data-width="full">
+                <p id="fs-features-help" class="form-help" data-part="desc">
                     <?= t('Select which feature types to copy from the source project.') ?>
                 </p>
 
-                <ul class="listing">
+                <ul class="listing" aria-labelledby="fs-features-label" aria-describedby="fs-features-help">
                     <?php foreach ($featureList as $featureKey => $featureLabel): ?>
                         <li>
                             <label>
@@ -72,8 +71,12 @@
             <div class="accordion-content">
 
                 <?php /* Mode selector */ ?>
-                <div class="fs-mode-selector" role="group" aria-labelledby="fs-mode-label">
-                    <p id="fs-mode-label" class="form-help"><strong><?= t('Sync Mode') ?></strong></p>
+                <div class="fs-mode-selector" data-slot="setting" data-width="full" role="group"
+                     aria-labelledby="fs-mode-label" aria-describedby="fs-mode-help">
+                    <p id="fs-mode-label"><strong><?= t('Sync Mode') ?></strong></p>
+                    <p id="fs-mode-help" class="form-help" data-part="desc">
+                        <?= t('Choose how to handle existing items in target projects.') ?>
+                    </p>
 
                     <label class="fs-mode-option">
                         <input type="radio"
@@ -97,43 +100,45 @@
                 <hr class="fs-divider">
 
                 <?php /* Target project list */ ?>
-                <p class="form-help">
-                    <?= t('Select one or more target projects to receive the features. The source project is excluded from this list.') ?>
-                </p>
-
-                <?php if (empty($targetProjects)): ?>
-                    <p class="alert alert-info">
-                        <?= t('No other projects available. Create additional projects first, then return here to sync features.') ?>
+                <div data-slot="setting" data-width="full">
+                    <p id="fs-target-help" class="form-help" data-part="desc">
+                        <?= t('Select one or more target projects to receive the features. The source project is excluded from this list.') ?>
                     </p>
-                <?php else: ?>
 
-                    <!-- Action bar: select-all + counter -->
-                    <div class="fs-target-toolbar" id="fs-target-toolbar">
-                        <label class="fs-select-all-label">
-                            <input type="checkbox" id="fs-select-all" aria-label="<?= t('Select all target projects') ?>">
-                            <?= t('Select all') ?>
-                        </label>
-                        <span class="fs-count-badge" id="fs-count-badge" aria-live="polite">
-                            <span id="fs-count-label">0</span> <?= t('selected') ?>
-                        </span>
-                    </div>
+                    <?php if (empty($targetProjects)): ?>
+                        <p class="alert alert-info">
+                            <?= t('No other projects available. Create additional projects first, then return here to sync features.') ?>
+                        </p>
+                    <?php else: ?>
 
-                    <!-- Project rows -->
-                    <div class="fs-target-list" id="fs-target-list" role="group" aria-label="<?= t('Target projects') ?>">
-                        <?php foreach ($targetProjects as $projectId => $projectName): ?>
-                            <label class="fs-target-row" data-project-id="<?= (int)$projectId ?>">
-                                <input type="checkbox"
-                                       class="fs-target-cb"
-                                       name="target_project_ids[]"
-                                       value="<?= (int)$projectId ?>"
-                                       aria-label="<?= $this->text->e($projectName) ?>"
-                                       <?= in_array((int)$projectId, $targetProjectIds, true) ? 'checked' : '' ?>>
-                                <?= $this->text->e($projectName) ?>
+                        <!-- Action bar: select-all + counter -->
+                        <div class="fs-target-toolbar" id="fs-target-toolbar">
+                            <label class="fs-select-all-label">
+                                <input type="checkbox" id="fs-select-all" aria-label="<?= t('Select all target projects') ?>">
+                                <?= t('Select all') ?>
                             </label>
-                        <?php endforeach ?>
-                    </div>
+                            <span class="fs-count-badge" id="fs-count-badge" aria-live="polite">
+                                <span id="fs-count-label">0</span> <?= t('selected') ?>
+                            </span>
+                        </div>
 
-                <?php endif ?>
+                        <!-- Project rows -->
+                        <div class="fs-target-list" id="fs-target-list" role="group" aria-label="<?= t('Target projects') ?>" aria-describedby="fs-target-help">
+                            <?php foreach ($targetProjects as $projectId => $projectName): ?>
+                                <label class="fs-target-row" data-project-id="<?= (int)$projectId ?>">
+                                    <input type="checkbox"
+                                           class="fs-target-cb"
+                                           name="target_project_ids[]"
+                                           value="<?= (int)$projectId ?>"
+                                           aria-label="<?= $this->text->e($projectName) ?>"
+                                           <?= in_array((int)$projectId, $targetProjectIds, true) ? 'checked' : '' ?>>
+                                    <?= $this->text->e($projectName) ?>
+                                </label>
+                            <?php endforeach ?>
+                        </div>
+
+                    <?php endif ?>
+                </div>
 
             </div>
         </section>
@@ -154,7 +159,7 @@
                 <strong><?= t('Step 5') ?></strong> &mdash; <?= t('Apply') ?>
             </div>
             <div class="accordion-content">
-                <p class="form-help"><?= t('Apply features (add-missing or replace) — (Coming in task-05)') ?></p>
+                <p class="form-help"><?= t('Apply from the preview page.') ?></p>
             </div>
         </section>
 

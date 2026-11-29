@@ -31,7 +31,11 @@
 
 require_once 'tests/units/Base.php';
 
+use Kanboard\Core\Controller\AccessForbiddenException;
+use Kanboard\Core\Http\Request;
+use Kanboard\Core\Http\Response;
 use Kanboard\Model\TaskCreationModel;
+use Kanboard\Plugin\FeatureSync\Controller\FeatureSyncController;
 use Kanboard\Plugin\FeatureSync\Model\FeatureSyncModel;
 use KanboardTests\units\Base;
 
@@ -44,6 +48,69 @@ class ApplyTest extends Base
     {
         parent::setUp();
         $this->featureSyncModel = new FeatureSyncModel($this->container);
+    }
+
+    /** @dataProvider unconfirmedReplacements */
+    public function testReplaceApplyRefusesWithoutThePhrase(string $method, array $confirmation): void
+    {
+        $source = $this->createProject('Source');
+        $target = $this->createProject('Target');
+        $this->createTag($source, 'Source tag');
+        $this->createTag($target, 'Original tag');
+
+        try {
+            $this->applyFromWizard($source, $target, $method, 'replace', $confirmation);
+        } catch (AccessForbiddenException $exception) {
+            if ($method !== 'GET') {
+                throw $exception;
+            }
+        }
+
+        $this->assertSame(['Original tag'], $this->getTagNames($target));
+    }
+
+    public static function unconfirmedReplacements(): array
+    {
+        return [
+            'missing phrase' => ['POST', ['confirmed' => '1']],
+            'wrong phrase' => ['POST', ['confirmed' => '1', 'confirmation' => 'Replace']],
+            'missing flag' => ['POST', ['confirmation' => 'replace']],
+            'GET with both fields' => ['GET', ['confirmed' => '1', 'confirmation' => 'replace']],
+        ];
+    }
+
+    public function testApplyAcceptsConfirmedReplaceAndAddMissingWithoutConfirmation(): void
+    {
+        $source = $this->createProject('Source');
+        $target = $this->createProject('Target');
+        $this->createTag($source, 'Source tag');
+        $this->createTag($target, 'Original tag');
+
+        $this->applyFromWizard($source, $target, 'POST', 'add_missing', []);
+        $this->assertEqualsCanonicalizing(['Original tag', 'Source tag'], $this->getTagNames($target));
+
+        $this->applyFromWizard($source, $target, 'POST', 'replace', ['confirmed' => '1', 'confirmation' => 'replace']);
+        $this->assertSame(['Source tag'], $this->getTagNames($target));
+    }
+
+    private function applyFromWizard(int $source, int $target, string $method, string $mode, array $confirmation): void
+    {
+        session_set('user', $this->container['userModel']->getById(1));
+        $this->container['featureSyncModel'] = $this->featureSyncModel;
+        $this->container['request'] = new Request(
+            $this->container,
+            ['REQUEST_METHOD' => $method, 'REQUEST_URI' => '/index.php', 'SCRIPT_NAME' => '/index.php'],
+            [],
+            [
+                'csrf_token' => $this->container['token']->getCSRFToken(),
+                'source_project_id' => (string) $source,
+                'target_project_ids' => [(string) $target],
+                'features' => ['tags'],
+                'sync_mode' => $mode,
+            ] + $confirmation
+        );
+        $this->container['response'] = $this->createMock(Response::class);
+        (new FeatureSyncController($this->container))->apply();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
