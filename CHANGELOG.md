@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Use Harbor 2.3.0 theme tokens with standalone fallbacks and load wizard assets only on Feature Sync routes.
+
 ### Fixed
 
 - Require typing `replace` on the preview page before replacing target project features.

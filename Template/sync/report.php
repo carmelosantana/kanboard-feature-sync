@@ -53,7 +53,7 @@
                 <span class="fs-count fs-count--add"><?= $successCount ?> <?= t('succeeded') ?></span>
             <?php endif ?>
             <?php if ($failureCount > 0): ?>
-                <span class="fs-count fs-count--replace"><?= $failureCount ?> <?= t('failed') ?></span>
+                <span class="fs-count fs-count--risky"><?= $failureCount ?> <?= t('failed') ?></span>
             <?php endif ?>
         </dd>
     </dl>
@@ -70,11 +70,11 @@
     <section class="accordion fs-preview-target <?= $isError ? 'fs-preview-target--risky' : '' ?>">
         <div class="accordion-title">
             <?php if ($isError): ?>
-                <span class="fs-risk-badge">&#10007; <?= t('Failed') ?></span>
+                <span class="fs-risk-badge fs-risk-badge--error">&#10007; <?= t('Failed') ?></span>
             <?php elseif ($result['status'] === 'partial'): ?>
                 <span class="fs-risk-badge">&#9888; <?= t('Partial') ?></span>
             <?php else: ?>
-                <span class="fs-count fs-count--add" style="margin-right:6px">&#10003;</span>
+                <span class="fs-count fs-count--add fs-report-check">&#10003;</span>
             <?php endif ?>
             <strong><?= $this->text->e($targetName) ?></strong>
         </div>

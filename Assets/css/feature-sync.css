@@ -1,6 +1,8 @@
-/* FeatureSync plugin styles.
- * Colours use ShadcnTheme design tokens with light-mode fallbacks, so the UI
- * themes correctly under ShadcnTheme (dark) AND still reads well stand-alone. */
+/* FeatureSync wizard styles with Harbor token fallbacks. */
+
+[data-width="md"] #fs-source-project {
+    max-width: min(100%, var(--field-md, 32ch));
+}
 
 /* ── Step 3: mode selector ──────────────────────────────────────────────────── */
 
@@ -31,12 +33,12 @@
     background: var(--alert-background-color-error, #fdecea);
 }
 
-.fs-destructive-label {
-    color: var(--destructive, #c0392b);
+.fs-destructive-label,
+.fs-destructive-warning {
+    color: var(--destructive-text, #c0392b);
 }
 
 .fs-destructive-warning {
-    color: var(--destructive, #c0392b);
     font-weight: 600;
 }
 
@@ -152,10 +154,14 @@
 
 .fs-risk-badge {
     display: inline-block;
-    color: var(--destructive, #c0392b);
+    color: var(--warning, #9b5b00);
     font-size: 0.85em;
     font-weight: 700;
     margin-right: 0.5em;
+}
+
+.fs-risk-badge--error {
+    color: var(--destructive-text, #c0392b);
 }
 
 .fs-risk-alert {
@@ -193,15 +199,41 @@
     text-align: center;
 }
 
-/* Semantic count pills — tinted so they read on light AND dark surfaces */
-.fs-count--add     { background: color-mix(in oklch, #2e7d32 22%, transparent); color: var(--foreground, #2e7d32); }
-.fs-count--skip    { background: var(--muted, #f5f5f5); color: var(--muted-foreground, #777); }
-.fs-count--replace { background: color-mix(in oklch, #e65100 24%, transparent); color: var(--foreground, #e65100); }
-.fs-count--risky   { background: color-mix(in oklch, #c0392b 24%, transparent); color: var(--foreground, #c0392b); }
-.fs-count--zero    { background: transparent; color: var(--muted-foreground, #aaa); }
+.fs-count--add {
+    background: color-mix(in oklch, var(--success, #2e7d32) 22%, transparent);
+    color: var(--foreground, #2e7d32);
+}
+
+.fs-count--skip {
+    background: var(--muted, #f5f5f5);
+    color: var(--muted-foreground, #777);
+}
+
+.fs-count--replace {
+    background: color-mix(in oklch, var(--warning, #e65100) 24%, transparent);
+    color: var(--foreground, #9b4600);
+}
+
+.fs-count--risky {
+    background: color-mix(in oklch, var(--destructive, #c0392b) 24%, transparent);
+    color: var(--foreground, #a52824);
+}
+
+.fs-count--zero {
+    background: transparent;
+    color: var(--muted-foreground, #aaa);
+}
+
+.fs-report-check {
+    margin-inline-end: 6px;
+}
 
 .form-actions .fs-apply-form {
     display: inline;
+}
+
+.fs-apply-form [data-slot="typed-confirm"] {
+    margin-bottom: 0.75rem;
 }
 
 .fs-btn-apply {
