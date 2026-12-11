@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — 2026-12-11
+
+- The source project can no longer be ticked as a target.
+- The settings sidebar marks Feature Sync as the current page.
+- Sentence-case labels, neutral fills and lighter dividers.
+
 ## 1.1.0 — 2026-11-30
 
 ### Changed

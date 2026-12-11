@@ -36,7 +36,7 @@ KB.component('fs-target-select', function (containerElement, options) {
      */
     function getSelectedIds() {
         var ids = [];
-        var checkboxes = targetList.querySelectorAll('.' + CB_CLASS + ':checked');
+        var checkboxes = targetList.querySelectorAll('.' + CB_CLASS + ':checked:not(:disabled)');
         for (var i = 0; i < checkboxes.length; i++) {
             var val = parseInt(checkboxes[i].value, 10);
             if (val > 0) {
@@ -50,7 +50,7 @@ KB.component('fs-target-select', function (containerElement, options) {
 
     function updateCounter() {
         var selected   = getSelectedIds().length;
-        var total      = targetList.querySelectorAll('.' + CB_CLASS).length;
+        var total      = targetList.querySelectorAll('.' + CB_CLASS + ':not(:disabled)').length;
 
         var countLbl   = document.getElementById('fs-count-label');
         var badge      = document.getElementById('fs-count-badge');
@@ -72,12 +72,37 @@ KB.component('fs-target-select', function (containerElement, options) {
         if (!selectAll) { return; }
 
         selectAll.addEventListener('change', function () {
-            var checkboxes = targetList.querySelectorAll('.' + CB_CLASS);
+            var checkboxes = targetList.querySelectorAll('.' + CB_CLASS + ':not(:disabled)');
             for (var i = 0; i < checkboxes.length; i++) {
                 checkboxes[i].checked = selectAll.checked;
             }
             updateCounter();
         });
+    }
+
+    // ── Keep the source project out of the target list ────────────────────────
+    // The server drops the source from the targets; the list shows that as soon
+    // as a source is chosen, so the counter matches what the preview will use.
+
+    function syncSource() {
+        var source = document.getElementById('fs-source-project');
+        var sourceId = source ? source.value : '0';
+        var rows = targetList.querySelectorAll('.fs-target-row');
+        for (var i = 0; i < rows.length; i++) {
+            var isSource = rows[i].getAttribute('data-project-id') === sourceId;
+            var checkbox = rows[i].querySelector('.' + CB_CLASS);
+            rows[i].hidden = isSource;
+            if (checkbox) {
+                checkbox.disabled = isSource;
+                if (isSource) { checkbox.checked = false; }
+            }
+        }
+        updateCounter();
+    }
+
+    function bindSource() {
+        var source = document.getElementById('fs-source-project');
+        if (source) { source.addEventListener('change', syncSource); }
     }
 
     // ── Wire per-row checkboxes ────────────────────────────────────────────────
@@ -94,6 +119,7 @@ KB.component('fs-target-select', function (containerElement, options) {
     this.render = function () {
         bindSelectAll();
         bindRowCheckboxes();
-        updateCounter(); // initialise counter from server-side pre-checked state
+        bindSource();
+        syncSource(); // hide the chosen source, then initialise the counter from the pre-checked state
     };
 });
