@@ -14,11 +14,11 @@
         <?php /* ── Step 1: Source Project ──────────────────────────────────────── */ ?>
         <section class="accordion">
             <div class="accordion-title">
-                <strong><?= t('Step 1') ?></strong> &mdash; <?= t('Select Source Project') ?>
+                <strong><?= t('Step 1') ?></strong> &mdash; <?= t('Select source project') ?>
             </div>
             <div class="accordion-content">
                 <div class="form-column" data-slot="setting" data-width="md">
-                    <label for="fs-source-project"><?= t('Source Project') ?></label>
+                    <label for="fs-source-project"><?= t('Source project') ?></label>
                     <p id="fs-source-help" class="form-help" data-part="desc">
                         <?= t('Choose the project whose features you want to copy to other projects.') ?>
                     </p>
@@ -40,7 +40,7 @@
         <?php /* ── Step 2: Features ────────────────────────────────────────────── */ ?>
         <section class="accordion">
             <div class="accordion-title" id="fs-features-label">
-                <strong><?= t('Step 2') ?></strong> &mdash; <?= t('Choose Features to Copy') ?>
+                <strong><?= t('Step 2') ?></strong> &mdash; <?= t('Choose features to copy') ?>
             </div>
             <div class="accordion-content" data-slot="setting" data-width="full">
                 <p id="fs-features-help" class="form-help" data-part="desc">
@@ -66,14 +66,14 @@
         <?php /* ── Step 3: Target Projects + Sync Mode ───────────────────────────── */ ?>
         <section class="accordion" id="fs-step3">
             <div class="accordion-title">
-                <strong><?= t('Step 3') ?></strong> &mdash; <?= t('Select Target Projects &amp; Sync Mode') ?>
+                <strong><?= t('Step 3') ?></strong> &mdash; <?= t('Select target projects and sync mode') ?>
             </div>
             <div class="accordion-content">
 
                 <?php /* Mode selector */ ?>
                 <div class="fs-mode-selector" data-slot="setting" data-width="full" role="group"
                      aria-labelledby="fs-mode-label" aria-describedby="fs-mode-help">
-                    <p id="fs-mode-label"><strong><?= t('Sync Mode') ?></strong></p>
+                    <p id="fs-mode-label"><strong><?= t('Sync mode') ?></strong></p>
                     <p id="fs-mode-help" class="form-help" data-part="desc">
                         <?= t('Choose how to handle existing items in target projects.') ?>
                     </p>
@@ -93,7 +93,7 @@
                                value="replace"
                                <?= $syncMode === 'replace' ? 'checked' : '' ?>>
                         <strong class="fs-destructive-label"><?= t('Replace') ?> &#9888;</strong>
-                        &mdash; <span class="fs-destructive-warning"><?= t('DESTRUCTIVE: existing items in the target project will be removed and replaced with the source project\'s items.') ?></span>
+                        &mdash; <span class="fs-destructive-warning"><?= t('Destructive: existing items in the target project are removed and replaced with the source project\'s items.') ?></span>
                     </label>
                 </div>
 
@@ -146,10 +146,10 @@
         <?php /* ── Step 4: Preview ─────────────────────────────────────────────── */ ?>
         <section class="accordion">
             <div class="accordion-title">
-                <strong><?= t('Step 4') ?></strong> &mdash; <?= t('Preview Changes') ?>
+                <strong><?= t('Step 4') ?></strong> &mdash; <?= t('Preview changes') ?>
             </div>
             <div class="accordion-content">
-                <p class="form-help"><?= t('Click "Continue to Preview" to see a dry-run diff of what will change per target project.') ?></p>
+                <p class="form-help"><?= t('Click "Continue to preview" to see a dry-run diff of what will change per target project.') ?></p>
             </div>
         </section>
 
@@ -166,7 +166,7 @@
     </div>
 
     <div class="form-actions">
-        <button type="submit" name="step" value="preview" class="btn btn-blue"><?= t('Continue to Preview') ?></button>
+        <button type="submit" name="step" value="preview" class="btn btn-blue"><?= t('Continue to preview') ?></button>
     </div>
 
 </form>
