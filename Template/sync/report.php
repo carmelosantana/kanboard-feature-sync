@@ -12,7 +12,7 @@
  *   int[]    $targetProjectIds
  *   string   $syncMode            'add_missing' or 'replace'
  *   string[] $featureList         [feature_key => label]
- *   array[]  $applyReport         [targetId => ['status', 'features', 'error']]
+ *   array[]  $applyReport         [targetId => ['status', 'features', 'actions_skipped', 'error']]
  *   array    $projects            [projectId => projectName]
  *   int      $successCount
  *   int      $failureCount
@@ -119,10 +119,15 @@
                             <tr>
                                 <td><?= $this->text->e(isset($featureList[$feature]) ? $featureList[$feature] : $feature) ?></td>
                                 <td class="fs-col-add">
-                                    <?php if ($count > 0): ?>
+                                    <?php if (is_string($count)): ?>
+                                        <span class="fs-count fs-count--risky"><?= t('could not copy') ?></span>
+                                    <?php elseif ($count > 0): ?>
                                         <span class="fs-count fs-count--add"><?= (int)$count ?></span>
                                     <?php else: ?>
                                         <span class="fs-count fs-count--zero">0</span>
+                                    <?php endif ?>
+                                    <?php if ($feature === 'actions' && $result['actions_skipped'] > 0): ?>
+                                        <?= t('(%d skipped: the target lacks a column, category, swimlane or user they need)', $result['actions_skipped']) ?>
                                     <?php endif ?>
                                 </td>
                             </tr>

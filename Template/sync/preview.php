@@ -60,7 +60,7 @@
     <section class="accordion fs-preview-target <?= $hasRisk ? 'fs-preview-target--risky' : '' ?>">
         <div class="accordion-title">
             <?php if ($hasRisk): ?>
-                <span class="fs-risk-badge" title="<?= t('Risk: tasks exist in columns that would be removed') ?>">&#9888; <?= t('Risk') ?></span>
+                <span class="fs-risk-badge" title="<?= t('Some columns hold tasks and will be kept') ?>">&#9888; <?= t('Kept columns') ?></span>
             <?php endif ?>
             <strong><?= $this->text->e($row['project_name']) ?></strong>
         </div>
@@ -69,13 +69,13 @@
 
             <?php if ($hasRisk): ?>
                 <div class="alert alert-danger fs-risk-alert">
-                    <p><strong><?= t('Risk: Replace Columns with Tasks') ?></strong></p>
-                    <p><?= t('The following target columns contain open tasks and would be removed when columns are replaced. Tasks in removed columns will lose their column assignment.') ?></p>
+                    <p><strong><?= t('Columns with tasks will be kept') ?></strong></p>
+                    <p><?= t('These target columns hold tasks, so replace leaves them in place. Removing a column deletes every task in it.') ?></p>
                     <ul>
                         <?php foreach ($row['column_risks'] as $colId => $risk): ?>
                             <li>
                                 <strong><?= $this->text->e($risk['column']['title']) ?></strong>
-                                &mdash; <?= (int)$risk['task_count'] ?> <?= t('open task(s)') ?>
+                                &mdash; <?= (int)$risk['task_count'] ?> <?= t('task(s), open and closed') ?>
                             </li>
                         <?php endforeach ?>
                     </ul>
@@ -119,7 +119,7 @@
                                 </td>
                                 <td class="fs-col-replace">
                                     <?php if ($d['count_replace'] > 0): ?>
-                                        <span class="fs-count fs-count--replace <?= ($feature === 'columns' && $hasRisk) ? 'fs-count--risky' : '' ?>">
+                                        <span class="fs-count fs-count--replace">
                                             <?= $d['count_replace'] ?>
                                         </span>
                                     <?php else: ?>

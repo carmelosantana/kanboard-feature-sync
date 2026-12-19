@@ -93,6 +93,17 @@ class ApplyTest extends Base
         $this->assertSame(['Source tag'], $this->getTagNames($target));
     }
 
+    /** Catches a web form that still accepts an id no project has. */
+    public function testWebFormRefusesAnUnknownTarget(): void
+    {
+        $source = $this->createProject('Source');
+        $this->createTag($source, 'Source tag');
+        $this->applyFromWizard($source, 999, 'POST', 'add_missing', []);
+
+        $this->assertSame([], $this->getTagNames(999));
+        $this->assertStringContainsString('999', $this->container['flash']->getMessage('failure'));
+    }
+
     private function applyFromWizard(int $source, int $target, string $method, string $mode, array $confirmation): void
     {
         session_set('user', $this->container['userModel']->getById(1));
@@ -632,8 +643,7 @@ class ApplyTest extends Base
         $this->assertArrayHasKey(FeatureSyncModel::FEATURE_TAGS, $report[$badTargetId]['features'],
             "Bad target must have a feature entry for the failed feature");
         $featureVal = $report[$badTargetId]['features'][FeatureSyncModel::FEATURE_TAGS];
-        $this->assertIsString($featureVal, "Failed feature entry must be an error string");
-        $this->assertStringContainsString('Simulated failure', $featureVal);
+        $this->assertSame('could not copy', $featureVal, 'The raw error must not reach the report');
 
         // Good target: status = ok AND tags were applied.
         $this->assertArrayHasKey($goodTarget, $report, "Good target must appear in report");
@@ -766,6 +776,30 @@ class ApplyTest extends Base
         //  target after remove: defaults removed, Blocked survives + any defaults with tasks.
         //  Only SrcColA and SrcColB are new; defaults also get added since they were removed.)
         $this->assertGreaterThan(0, $count, "Replace must report at least 1 added column");
+    }
+
+    /**
+     * Data loss: tasks.column_id is ON DELETE CASCADE, so removing a column that holds
+     * only closed tasks deletes those tasks. Catches counting open tasks only.
+     */
+    public function testReplaceColumnsKeepsColumnHoldingOnlyClosedTasks(): void
+    {
+        $srcId = $this->createProject('ClosedColSrc');
+        $dstId = $this->createProject('ClosedColDst');
+        $columnId = $this->container['columnModel']->create($dstId, 'Shipped');
+        $taskId = (new TaskCreationModel($this->container))->create([
+            'title'      => 'closed-task',
+            'project_id' => $dstId,
+            'column_id'  => $columnId,
+        ]);
+        $this->assertTrue($this->container['taskStatusModel']->close($taskId));
+
+        $diff = $this->featureSyncModel->diffFeature(FeatureSyncModel::FEATURE_COLUMNS, $srcId, $dstId, 'replace');
+        $this->featureSyncModel->copyFeature(FeatureSyncModel::FEATURE_COLUMNS, $srcId, $dstId, 'replace');
+
+        $this->assertNotEmpty($this->container['taskFinderModel']->getById($taskId), 'The closed task was deleted');
+        $this->assertContains('Shipped', $this->getColumnTitles($dstId));
+        $this->assertNotContains('Shipped', array_column($diff['replace_remove'], 'title'));
     }
 
     /**

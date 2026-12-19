@@ -1,0 +1,39 @@
+{
+    "plugin": "FeatureSync",
+    "version": "1.2.0",
+    "tools": [
+        {
+            "name": "featuresync_preview",
+            "title": "Feature Sync preview",
+            "description": "Compare automatic actions, tags, columns, categories and swimlanes between a source Kanboard project and target projects before Feature Sync copies them. Changes nothing. Lists what each target would gain, skip or, in replace mode, lose, with up to 20 names per list. Only application administrators may call it. Replace can be previewed here, but a person must apply it in Settings > Feature Sync.",
+            "profiles": ["admin"],
+            "annotations": {"readOnlyHint": true},
+            "readTokens": true,
+            "argumentSchemas": {
+                "source_project_id": {"type": "integer", "minimum": 1},
+                "target_project_ids": {"type": "array", "items": {"type": "integer"}, "maxItems": 20, "description": "1 to 20 project IDs, not the source."},
+                "features": {"type": "array", "items": {"type": "string", "enum": ["actions", "tags", "columns", "categories", "swimlanes"]}, "maxItems": 5, "description": "At least one. There is no default."},
+                "mode": {"type": "string", "enum": ["add_missing", "replace"], "description": "Defaults to add_missing."}
+            },
+            "actions": [
+                {"name": "compare", "handler": "compareProjects", "params": {"required": ["source_project_id", "target_project_ids", "features"], "optional": ["mode"]}, "errors": []}
+            ]
+        },
+        {
+            "name": "featuresync_copy",
+            "title": "Feature Sync copy",
+            "description": "Add missing automatic actions, tags, columns, categories and swimlanes from one Kanboard project to up to 20 others with Feature Sync. Never removes or edits existing items, so it is safe to repeat. Call featuresync_preview first. Copied automatic actions start running at once and may send email, call webhooks or move tasks. Only application administrators may call it.",
+            "profiles": ["admin"],
+            "annotations": {"readOnlyHint": false, "idempotentHint": true},
+            "argumentSchemas": {
+                "source_project_id": {"type": "integer", "minimum": 1},
+                "target_project_ids": {"type": "array", "items": {"type": "integer"}, "maxItems": 20, "description": "1 to 20 project IDs, not the source."},
+                "features": {"type": "array", "items": {"type": "string", "enum": ["actions", "tags", "columns", "categories", "swimlanes"]}, "maxItems": 5, "description": "At least one. There is no default."}
+            },
+            "actions": [
+                {"name": "add_missing", "handler": "copyMissing", "params": {"required": ["source_project_id", "target_project_ids", "features"], "optional": []}, "errors": []}
+            ]
+        }
+    ],
+    "errors": {}
+}

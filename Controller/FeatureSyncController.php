@@ -2,6 +2,7 @@
 
 namespace Kanboard\Plugin\FeatureSync\Controller;
 
+use InvalidArgumentException;
 use Kanboard\Controller\BaseController;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use Kanboard\Plugin\FeatureSync\Model\FeatureSyncModel;
@@ -80,8 +81,8 @@ class FeatureSyncController extends BaseController
      * POST — admin-only dry-run preview page (Step 4).
      *
      * Reads the resolved params from POST, computes a read-only diff per target,
-     * detects risky replace-columns situations (columns with open tasks that would be
-     * removed), and renders the preview table.
+     * lists the target columns that replace keeps because they hold tasks,
+     * and renders the preview table.
      *
      * ABSOLUTELY NO WRITES — this action only SELECTs from the database.
      *
@@ -105,8 +106,10 @@ class FeatureSyncController extends BaseController
         $syncMode         = $resolved['syncMode'];
 
         // Guard: need a source and at least one target to preview.
-        if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($selectedFeatures)) {
-            $this->flash->failure(t('Please select a source project, at least one feature, and at least one target project.'));
+        try {
+            $featureSyncModel->validateSelection($sourceProjectId, $targetProjectIds, $selectedFeatures, $syncMode);
+        } catch (InvalidArgumentException $exception) {
+            $this->flash->failure($exception->getMessage());
             $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
             return;
         }
@@ -115,25 +118,8 @@ class FeatureSyncController extends BaseController
         // FeatureSyncModel::diff() only SELECTs — no writes.
         $diffs = $featureSyncModel->diff($sourceProjectId, $targetProjectIds, $selectedFeatures, $syncMode);
 
-        // Detect risky replace-columns: target columns with open tasks that would be removed.
-        // Only relevant when columns is selected and mode is replace.
-        $columnRisks = array();  // [targetProjectId => risky columns map]
-        if ($syncMode === 'replace' && in_array(FeatureSyncModel::FEATURE_COLUMNS, $selectedFeatures, true)) {
-            foreach ($targetProjectIds as $targetId) {
-                $targetId = (int) $targetId;
-                if (isset($diffs[$targetId][FeatureSyncModel::FEATURE_COLUMNS])) {
-                    $featureDiff   = $diffs[$targetId][FeatureSyncModel::FEATURE_COLUMNS];
-                    $targetColumns = $featureDiff['replace_remove'];  // columns that would be cleared
-
-                    if (! empty($targetColumns)) {
-                        $risky = $featureSyncModel->getColumnsWithTasks($targetId, $targetColumns);
-                        if (! empty($risky)) {
-                            $columnRisks[$targetId] = $risky;
-                        }
-                    }
-                }
-            }
-        }
+        // Target columns that replace keeps because they hold tasks.
+        $columnRisks = $featureSyncModel->getColumnRisks($diffs);
 
         // Project name map for display.
         $projects         = $this->projectModel->getList(false, false);
@@ -206,8 +192,10 @@ class FeatureSyncController extends BaseController
         $syncMode         = $resolved['syncMode'];
 
         // Guard: must have a source, at least one feature, and at least one target.
-        if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($selectedFeatures)) {
-            $this->flash->failure(t('Please select a source project, at least one feature, and at least one target project.'));
+        try {
+            $featureSyncModel->validateSelection($sourceProjectId, $targetProjectIds, $selectedFeatures, $syncMode);
+        } catch (InvalidArgumentException $exception) {
+            $this->flash->failure($exception->getMessage());
             $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
             return;
         }

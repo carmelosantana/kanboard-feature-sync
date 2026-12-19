@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 — 2026-12-19
+
+### Added
+
+- Two MCP tools for agents, with McpServer 0.7.0 or later: `featuresync_preview` compares projects and `featuresync_copy` adds what is missing. Replace stays on the settings page.
+- The report says how many automatic actions were skipped because the target lacks something they need.
+
+### Fixed
+
+- Replace no longer deletes closed tasks. A column that holds only closed tasks was treated as empty and removed together with its tasks.
+- The replace preview lists the columns it keeps because they hold tasks. The warning never appeared before.
+- Automatic actions are copied last, so an action that uses a column, category or swimlane copied in the same run is no longer skipped.
+- A project that does not exist is refused before anything is written.
+- A failed feature shows "could not copy" in the report. It used to show 0. The database error goes to the log.
+- The number of added items no longer counts items the database refused.
+
 ## 1.1.1 — 2026-12-11
 
 - The source project can no longer be ticked as a target.
