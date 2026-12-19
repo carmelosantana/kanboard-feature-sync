@@ -723,6 +723,46 @@ class DiffTest extends Base
         $this->assertSame($firstColumn['title'], $risky[$columnId]['column']['title']);
     }
 
+    /** Catches a risk scan that ignores closed tasks. */
+    public function testGetColumnsWithTasksCountsClosedTasks(): void
+    {
+        $projectId = $this->createProject('ColRisk-Closed');
+        $columns = $this->featureSyncModel->getFeatureItems(FeatureSyncModel::FEATURE_COLUMNS, $projectId);
+        $columnId = (int) $columns[0]['id'];
+        foreach (['open', 'closed'] as $title) {
+            $taskId = $this->container['taskCreationModel']->create([
+                'project_id' => $projectId, 'title' => $title, 'column_id' => $columnId,
+            ]);
+        }
+        $this->container['taskStatusModel']->close($taskId);
+
+        $risky = $this->featureSyncModel->getColumnsWithTasks($projectId, $columns);
+
+        $this->assertSame([$columnId], array_keys($risky));
+        $this->assertSame(2, $risky[$columnId]['task_count']);
+    }
+
+    /** Catches a preview that scans only the columns to be removed, which never hold tasks, so nothing is reported. */
+    public function testColumnRisksListTheColumnsReplaceKeeps(): void
+    {
+        $source = $this->createProject('KeptSource');
+        $target = $this->createProject('KeptTarget');
+        $columnId = $this->createColumn($target, 'Shipped');
+        $taskId = $this->container['taskCreationModel']->create([
+            'project_id' => $target, 'title' => 'closed', 'column_id' => $columnId,
+        ]);
+        $this->container['taskStatusModel']->close($taskId);
+
+        $replace = $this->featureSyncModel->diff($source, [$target], ['columns'], 'replace');
+        $risks = $this->featureSyncModel->getColumnRisks($replace);
+        $this->assertSame([$target], array_keys($risks));
+        $this->assertSame('Shipped', $risks[$target][$columnId]['column']['title']);
+        $this->assertSame(1, $risks[$target][$columnId]['task_count']);
+
+        $addMissing = $this->featureSyncModel->diff($source, [$target], ['columns'], 'add_missing');
+        $this->assertSame([], $this->featureSyncModel->getColumnRisks($addMissing));
+    }
+
     /**
      * PROVE NO WRITES: getColumnsWithTasks() must not write to the database.
      */

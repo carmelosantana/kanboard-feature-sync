@@ -769,6 +769,30 @@ class ApplyTest extends Base
     }
 
     /**
+     * Data loss: tasks.column_id is ON DELETE CASCADE, so removing a column that holds
+     * only closed tasks deletes those tasks. Catches counting open tasks only.
+     */
+    public function testReplaceColumnsKeepsColumnHoldingOnlyClosedTasks(): void
+    {
+        $srcId = $this->createProject('ClosedColSrc');
+        $dstId = $this->createProject('ClosedColDst');
+        $columnId = $this->container['columnModel']->create($dstId, 'Shipped');
+        $taskId = (new TaskCreationModel($this->container))->create([
+            'title'      => 'closed-task',
+            'project_id' => $dstId,
+            'column_id'  => $columnId,
+        ]);
+        $this->assertTrue($this->container['taskStatusModel']->close($taskId));
+
+        $diff = $this->featureSyncModel->diffFeature(FeatureSyncModel::FEATURE_COLUMNS, $srcId, $dstId, 'replace');
+        $this->featureSyncModel->copyFeature(FeatureSyncModel::FEATURE_COLUMNS, $srcId, $dstId, 'replace');
+
+        $this->assertNotEmpty($this->container['taskFinderModel']->getById($taskId), 'The closed task was deleted');
+        $this->assertContains('Shipped', $this->getColumnTitles($dstId));
+        $this->assertNotContains('Shipped', array_column($diff['replace_remove'], 'title'));
+    }
+
+    /**
      * REPLACE SWIMLANES — task-holding swimlane survives, task-free swimlanes are removed,
      * source swimlanes not colliding with survivor are added.
      *

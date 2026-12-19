@@ -73,6 +73,30 @@ class TemplatesTest extends Base
         }
     }
 
+    /** Catches the old text, which said kept columns would be removed and only open tasks counted. */
+    public function testPreviewSaysWhichColumnsAreKept(): void
+    {
+        $xpath = $this->render('preview', [
+            'sourceProjectName' => 'Source',
+            'sourceProjectId' => 1,
+            'selectedFeatures' => ['columns'],
+            'featureList' => ['columns' => 'Columns'],
+            'targetProjectIds' => [2],
+            'syncMode' => 'replace',
+            'previewRows' => [2 => [
+                'project_id' => 2,
+                'project_name' => 'Target',
+                'features' => ['columns' => ['count_add' => 1, 'count_skip' => 0, 'count_replace' => 1]],
+                'column_risks' => [9 => ['column' => ['title' => 'Shipped'], 'task_count' => 3]],
+            ]],
+        ]);
+        $alert = preg_replace('/\s+/', ' ', $xpath->evaluate('string(//*[contains(@class, "fs-risk-alert")])'));
+        $this->assertStringContainsString('will be kept', $alert);
+        $this->assertStringContainsString('Shipped', $alert);
+        $this->assertStringContainsString('3 task(s), open and closed', $alert);
+        $this->assertStringNotContainsString('lose their column', $alert);
+    }
+
     private function render(string $template, array $values): DOMXPath
     {
         $this->container['request'] = new Request($this->container, ['REQUEST_URI' => '/index.php']);

@@ -3,6 +3,7 @@
 namespace Kanboard\Plugin\FeatureSync\Model;
 
 use Kanboard\Core\Base;
+use Kanboard\Model\TaskModel;
 
 /**
  * FeatureSyncModel
@@ -365,7 +366,7 @@ class FeatureSyncModel extends Base
             // Replace mode: the full target set would be cleared, then the source set added.
             //
             // COLUMNS and SWIMLANES have a task-safety constraint: a target column/swimlane
-            // that holds open tasks cannot be removed. Those items "survive" and the source
+            // that holds tasks cannot be removed. Those items "survive" and the source
             // item whose match-key (title/name) collides with a surviving item is therefore
             // SKIPPED rather than added. We use the SAME shared helpers that apply() uses so
             // preview counts always equal applied counts.
@@ -519,11 +520,39 @@ class FeatureSyncModel extends Base
     }
 
     /**
-     * Check whether any of the target columns that would be removed in 'replace' mode
-     * contain open tasks (i.e. a risky replace-columns operation).
+     * Count open AND closed tasks in a column. Core counts open tasks only by default, but
+     * tasks.column_id is ON DELETE CASCADE: removing a column deletes its closed tasks too.
+     */
+    private function countColumnTasks($projectId, $columnId)
+    {
+        return $this->taskFinderModel->countByColumnId(
+            $projectId,
+            $columnId,
+            array(TaskModel::STATUS_OPEN, TaskModel::STATUS_CLOSED)
+        );
+    }
+
+    /**
+     * Target columns that a replace keeps because they hold tasks (READ-ONLY).
      *
-     * Uses TaskFinderModel::countByColumnId() — READ-ONLY.
-     * Core: app/Model/TaskFinderModel.php:358
+     * @param  array $diffs Result of diff().
+     * @return array        [targetProjectId => getColumnsWithTasks() result], only targets with such columns.
+     */
+    public function getColumnRisks(array $diffs)
+    {
+        $risks = array();
+        foreach ($diffs as $targetId => $features) {
+            $diff = $features[self::FEATURE_COLUMNS] ?? null;
+            if ($diff !== null && $diff['mode'] === 'replace') {
+                $risks[$targetId] = $this->getColumnsWithTasks($targetId, $diff['target_items']);
+            }
+        }
+
+        return array_filter($risks);
+    }
+
+    /**
+     * Return the given columns that hold tasks, open or closed. READ-ONLY.
      *
      * @param  integer $targetProjectId   Target project ID.
      * @param  array[] $targetColumns     Columns from getFeatureItems('columns', $targetProjectId).
@@ -534,10 +563,7 @@ class FeatureSyncModel extends Base
         $risky = array();
 
         foreach ($targetColumns as $col) {
-            $count = $this->taskFinderModel->countByColumnId(
-                $targetProjectId,
-                (int) $col['id']
-            );
+            $count = $this->countColumnTasks($targetProjectId, (int) $col['id']);
             if ($count > 0) {
                 $risky[(int)$col['id']] = array(
                     'column' => $col,
@@ -552,12 +578,11 @@ class FeatureSyncModel extends Base
     /**
      * Return the set of target column titles that survive a replace operation.
      *
-     * A column "survives" when it has open tasks — it cannot be safely removed.
+     * A column "survives" when it has tasks, open or closed — it cannot be safely removed.
      * This SHARED helper is used by BOTH diffFeature() (preview) and copyColumns()
      * (apply) so the two paths can never diverge.
      *
-     * READ-ONLY. Uses TaskFinderModel::countByColumnId().
-     * Core: app/Model/TaskFinderModel.php:358
+     * READ-ONLY.
      *
      * @param  integer $targetProjectId   Target project ID.
      * @param  array[] $targetColumns     Columns from getFeatureItems('columns', $targetProjectId).
@@ -567,10 +592,7 @@ class FeatureSyncModel extends Base
     {
         $surviving = array();
         foreach ($targetColumns as $col) {
-            $count = $this->taskFinderModel->countByColumnId(
-                $targetProjectId,
-                (int) $col['id']
-            );
+            $count = $this->countColumnTasks($targetProjectId, (int) $col['id']);
             if ($count > 0) {
                 $surviving[$col['title']] = true;
             }
@@ -821,18 +843,18 @@ class FeatureSyncModel extends Base
      *
      * add_missing: only creates columns whose title is absent from target (idempotent).
      * replace:
-     *   - Removes target columns that have NO open tasks (via ColumnModel::remove()).
-     *   - Columns with open tasks are LEFT IN PLACE (safe fallback) — removing them
-     *     would orphan tasks (task.column_id → NULL in Kanboard's schema, which is unsafe).
+     *   - Removes target columns that have NO tasks, open or closed (via ColumnModel::remove()).
+     *   - Columns with tasks are LEFT IN PLACE — removing them would delete the tasks
+     *     (tasks.column_id is ON DELETE CASCADE).
      *   - Source columns not yet in target (by title) are then added.
      *   LIMITATION: replace-columns is effectively "remove safe + add missing" when tasks
-     *   exist in some target columns. The preview already warns about this risk.
+     *   exist in some target columns. The preview lists the columns it keeps.
      *
      * Core copy:  BoardModel::duplicate($from, $to)  app/Model/BoardModel.php:87
      *   ↑ copies ALL source columns without dedup — NOT used directly here to preserve idempotency.
      * Core add:   ColumnModel::create(...)            app/Model/ColumnModel.php:183
      * Core clear: ColumnModel::remove($column_id)     app/Model/ColumnModel.php:225
-     *   ↑ deletes the column row; tasks in that column get column_id set to first column by FK.
+     *   ↑ deletes the column row and, by FK cascade, every task in it.
      *
      * @param  int    $src  Source project ID.
      * @param  int    $dst  Destination project ID.

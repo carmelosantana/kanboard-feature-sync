@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — Unreleased
+
+### Fixed
+
+- Replace no longer deletes closed tasks. A column that holds only closed tasks was treated as empty and removed together with its tasks.
+- The replace preview lists the columns it keeps because they hold tasks. The warning never appeared before.
+
 ## 1.1.1 — 2026-12-11
 
 - The source project can no longer be ticked as a target.

@@ -25,8 +25,8 @@ Deletes all existing items of the selected feature in the target, then copies al
 > **WARNING — REPLACE MODE RISKS**
 >
 > **1. Columns and swimlanes that hold tasks are NOT removed.**
-> Kanboard refuses to delete a column or swimlane while it has tasks. FeatureSync
-> detects this and leaves those items in place rather than failing. As a result,
+> Removing a column deletes every task in it, open or closed, and Kanboard refuses to
+> remove a swimlane while it has tasks. FeatureSync leaves those items in place. As a result,
 > a "replace" on columns or swimlanes may be *partial*: task-holding items survive,
 > even though all task-free items are removed and the full source set is added.
 > Inspect the apply report carefully to understand the final state.
