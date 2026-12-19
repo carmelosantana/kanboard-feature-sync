@@ -40,6 +40,21 @@ Deletes all existing items of the selected feature in the target, then copies al
 > and continue to the next target, but the affected target may be in a partial state.
 > Review the apply report and correct manually if needed.
 
+## MCP tools
+
+With [McpServer](https://github.com/carmelosantana/kanboard-mcp-server) 0.7.0 or later, application administrators can use these tools on `/mcp/admin`. FeatureSync works the same without McpServer.
+
+| Tool | Action | What it does |
+|------|--------|--------------|
+| `featuresync_preview` | `compare` | Lists what each target would gain, skip or lose, up to 20 names per list. Changes nothing. Read-only tokens may call it. |
+| `featuresync_copy` | `add_missing` | Adds missing items to up to 20 targets. Never removes or edits anything. |
+
+- No tool can apply Replace. `featuresync_preview` can preview it and returns a link to the settings page, where a person types "replace".
+- Copied automatic actions start running at once. They may send email, call webhooks or move tasks.
+- An action counts as present when the target has one with the same event and action name, even if its settings differ.
+- An action is skipped when the target lacks a column, category, swimlane or user it needs. The result counts these as `actions_skipped`.
+- On MySQL and MariaDB, "bug" and "Bug" are the same name. The preview lists such an item as missing, but the copy does not add it.
+
 ## Security
 
 - **Admin only.** All routes (`/feature-sync`, `/feature-sync/preview`, `/feature-sync/apply`) require admin role. Non-admin requests are rejected with a 403 Forbidden response.

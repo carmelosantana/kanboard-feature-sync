@@ -2,6 +2,7 @@
 
 namespace Kanboard\Plugin\FeatureSync\Controller;
 
+use InvalidArgumentException;
 use Kanboard\Controller\BaseController;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use Kanboard\Plugin\FeatureSync\Model\FeatureSyncModel;
@@ -105,8 +106,10 @@ class FeatureSyncController extends BaseController
         $syncMode         = $resolved['syncMode'];
 
         // Guard: need a source and at least one target to preview.
-        if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($selectedFeatures)) {
-            $this->flash->failure(t('Please select a source project, at least one feature, and at least one target project.'));
+        try {
+            $featureSyncModel->validateSelection($sourceProjectId, $targetProjectIds, $selectedFeatures, $syncMode);
+        } catch (InvalidArgumentException $exception) {
+            $this->flash->failure($exception->getMessage());
             $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
             return;
         }
@@ -189,8 +192,10 @@ class FeatureSyncController extends BaseController
         $syncMode         = $resolved['syncMode'];
 
         // Guard: must have a source, at least one feature, and at least one target.
-        if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($selectedFeatures)) {
-            $this->flash->failure(t('Please select a source project, at least one feature, and at least one target project.'));
+        try {
+            $featureSyncModel->validateSelection($sourceProjectId, $targetProjectIds, $selectedFeatures, $syncMode);
+        } catch (InvalidArgumentException $exception) {
+            $this->flash->failure($exception->getMessage());
             $this->response->redirect($this->helper->url->href('FeatureSyncController', 'index', array(), 'FeatureSync'));
             return;
         }

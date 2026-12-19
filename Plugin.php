@@ -4,6 +4,7 @@ namespace Kanboard\Plugin\FeatureSync;
 
 use Kanboard\Core\Plugin\Base;
 use Kanboard\Plugin\FeatureSync\Model\FeatureSyncModel;
+use Kanboard\Plugin\FeatureSync\Model\McpSync;
 
 class Plugin extends Base
 {
@@ -46,10 +47,21 @@ class Plugin extends Base
         ]);
     }
 
+    /** Called by McpServer 0.7.0 and later for the tools in mcp-tools.json. */
+    public function getMcpHandlers(): array
+    {
+        $sync = new McpSync($this->container);
+
+        return [
+            'compareProjects' => $sync->compareProjects(...),
+            'copyMissing' => $sync->copyMissing(...),
+        ];
+    }
+
     public function getPluginName()        { return 'FeatureSync'; }
     public function getPluginDescription() { return t('Bulk-copy project features (actions, tags, columns) from a source project to many target projects.'); }
     public function getPluginAuthor()      { return 'Carmelo Santana'; }
-    public function getPluginVersion()     { return '1.1.1'; }
+    public function getPluginVersion()     { return '1.2.0'; }
     public function getPluginHomepage()    { return 'https://github.com/carmelosantana/kanboard-feature-sync'; }
     public function getCompatibleVersion() { return '>=1.2.47'; }
 }

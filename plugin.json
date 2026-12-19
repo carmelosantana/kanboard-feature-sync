@@ -1,6 +1,6 @@
 {
     "name": "FeatureSync",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "description": "Bulk-copy project features (actions, tags, columns, categories, swimlanes) from a source project to many target projects. Supports add-missing (idempotent) and replace modes with a read-only diff preview before applying.",
     "author": "Carmelo Santana",
     "license": "MIT",
@@ -12,6 +12,11 @@
             "plugin": "Harbor",
             "min_version": "2.3.0",
             "reason": "Theme tokens for the Feature Sync wizard."
+        },
+        {
+            "plugin": "McpServer",
+            "min_version": "0.7.0",
+            "reason": "Offers the preview and copy to agents as MCP tools."
         }
     ]
 }

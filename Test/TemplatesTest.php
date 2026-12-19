@@ -97,6 +97,33 @@ class TemplatesTest extends Base
         $this->assertStringNotContainsString('lose their column', $alert);
     }
 
+    /** Catches a failed feature shown as a successful 0, and skipped actions that are not mentioned. */
+    public function testReportShowsFailedFeaturesAndSkippedActions(): void
+    {
+        $xpath = $this->render('report', [
+            'sourceProjectName' => 'Source',
+            'sourceProjectId' => 1,
+            'selectedFeatures' => ['actions', 'tags'],
+            'featureList' => ['actions' => 'Automated Actions', 'tags' => 'Tags'],
+            'targetProjectIds' => [2],
+            'syncMode' => 'add_missing',
+            'applyReport' => [2 => [
+                'status' => 'partial',
+                'features' => ['actions' => 1, 'tags' => 'could not copy'],
+                'actions_skipped' => 3,
+                'error' => null,
+            ]],
+            'projects' => [2 => 'Target'],
+            'successCount' => 0,
+            'failureCount' => 1,
+        ]);
+        $cells = [];
+        foreach ($xpath->query('//tbody//td[2]') as $cell) {
+            $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent));
+        }
+        $this->assertSame(['1 (3 skipped: the target lacks a column, category, swimlane or user they need)', 'could not copy'], $cells);
+    }
+
     private function render(string $template, array $values): DOMXPath
     {
         $this->container['request'] = new Request($this->container, ['REQUEST_URI' => '/index.php']);

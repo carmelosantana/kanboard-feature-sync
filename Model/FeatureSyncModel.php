@@ -218,6 +218,39 @@ class FeatureSyncModel extends Base
     }
 
     /**
+     * Refuse a selection that diff() or apply() must not run with. Call it before either.
+     *
+     * The web form drops bad values first (resolveFormParams); MCP callers are told about them.
+     *
+     * @param  integer   $sourceProjectId  Source project ID.
+     * @param  integer[] $targetProjectIds List of target project IDs.
+     * @param  string[]  $features         List of FEATURE_* constants.
+     * @param  string    $mode             'add_missing' or 'replace'.
+     * @throws \InvalidArgumentException with a message that is safe to show.
+     */
+    public function validateSelection($sourceProjectId, array $targetProjectIds, array $features, $mode)
+    {
+        if ($sourceProjectId < 1 || empty($targetProjectIds) || empty($features)) {
+            throw new \InvalidArgumentException(t('Please select a source project, at least one feature, and at least one target project.'));
+        }
+        $known = array_keys($this->getCopierMap());
+        if (array_diff($features, $known)) {
+            throw new \InvalidArgumentException(t('Unknown feature. Use any of: %s.', implode(', ', $known)));
+        }
+        if (! in_array($mode, array('add_missing', 'replace'), true)) {
+            throw new \InvalidArgumentException(t('Unknown mode. Use add_missing or replace.'));
+        }
+        if (in_array($sourceProjectId, $targetProjectIds, true)) {
+            throw new \InvalidArgumentException(t('The source project cannot be a target.'));
+        }
+        foreach (array_merge(array($sourceProjectId), $targetProjectIds) as $projectId) {
+            if (! $this->projectModel->exists($projectId)) {
+                throw new \InvalidArgumentException(t('Project #%d does not exist.', $projectId));
+            }
+        }
+    }
+
+    /**
      * Read the source items for a given feature (READ-ONLY).
      *
      * Match keys by feature:
@@ -831,8 +864,7 @@ class FeatureSyncModel extends Base
         $added = 0;
         foreach ($srcTags as $tag) {
             if (! isset($dstNameSet[$tag['name']])) {
-                $this->tagModel->create($dst, $tag['name'], $tag['color_id']);
-                $added++;
+                $added += $this->tagModel->create($dst, $tag['name'], $tag['color_id']) ? 1 : 0;
             }
         }
         return $added;
@@ -892,14 +924,14 @@ class FeatureSyncModel extends Base
         $added = 0;
         foreach ($srcColumns as $col) {
             if (! isset($dstTitleSet[$col['title']])) {
-                $this->columnModel->create(
+                $created = $this->columnModel->create(
                     $dst,
                     $col['title'],
                     (int) $col['task_limit'],
                     (string) $col['description'],
                     (int) $col['hide_in_dashboard']
                 );
-                $added++;
+                $added += $created ? 1 : 0;
             }
         }
         return $added;
@@ -956,13 +988,13 @@ class FeatureSyncModel extends Base
         $added = 0;
         foreach ($srcCategories as $cat) {
             if (! isset($dstNameSet[$cat['name']])) {
-                $this->categoryModel->create(array(
+                $created = $this->categoryModel->create(array(
                     'project_id'  => $dst,
                     'name'        => $cat['name'],
                     'description' => $cat['description'],
                     'color_id'    => $cat['color_id'],
                 ));
-                $added++;
+                $added += $created ? 1 : 0;
             }
         }
         return $added;
@@ -1067,7 +1099,8 @@ class FeatureSyncModel extends Base
      * @param  string    $mode              'add_missing' or 'replace'.
      * @return array                         [targetId => [
      *                                           'status'   => 'ok'|'error'|'partial',
-     *                                           'features' => [feature => int|error_string],
+     *                                           'features' => [feature => int|'could not copy'],
+     *                                           'actions_skipped' => int,
      *                                           'error'    => string|null,
      *                                       ]]
      */
@@ -1075,9 +1108,15 @@ class FeatureSyncModel extends Base
     {
         $report = array();
 
+        // Actions go last: their parameters name columns, categories and swimlanes that this
+        // same run may have to copy first.
+        $actions  = array(self::FEATURE_ACTIONS);
+        $features = array_merge(array_diff($features, $actions), array_intersect($features, $actions));
+
         foreach ($targetProjectIds as $targetId) {
             $targetId = (int) $targetId;
             $featureResults = array();
+            $actionsSkipped = 0;
             $targetError    = null;
             $featureErrors  = 0;
 
@@ -1088,17 +1127,26 @@ class FeatureSyncModel extends Base
                     // Per-FEATURE guard: a failing feature is recorded and we continue
                     // to the next feature for this target.
                     try {
+                        $expected = $feature === self::FEATURE_ACTIONS
+                            ? $this->diffFeature($feature, $sourceProjectId, $targetId, $mode)['count_add']
+                            : 0;
                         $count = $this->copyFeature($feature, $sourceProjectId, $targetId, $mode);
                         $featureResults[$feature] = $count;
-                    } catch (\Exception $e) {
-                        $featureResults[$feature] = 'error: ' . $e->getMessage();
+                        if ($feature === self::FEATURE_ACTIONS) {
+                            $actionsSkipped = $expected - $count;
+                        }
+                    } catch (\Throwable $e) {
+                        // The message can hold SQL, so it goes to the log and not to the report.
+                        $this->logger->error("FeatureSync: could not copy {$feature} to project {$targetId}: " . $e->getMessage());
+                        $featureResults[$feature] = 'could not copy';
                         $featureErrors++;
                     }
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 // A target-level exception aborted the entire target (no features ran or
                 // an unrecoverable error was thrown outside the feature loop).
-                $targetError = $e->getMessage();
+                $this->logger->error("FeatureSync: could not copy to project {$targetId}: " . $e->getMessage());
+                $targetError = 'could not copy';
             }
 
             if ($targetError !== null) {
@@ -1106,6 +1154,7 @@ class FeatureSyncModel extends Base
                 $report[$targetId] = array(
                     'status'   => 'error',
                     'features' => $featureResults,
+                    'actions_skipped' => $actionsSkipped,
                     'error'    => $targetError,
                 );
             } elseif ($featureErrors > 0) {
@@ -1113,12 +1162,14 @@ class FeatureSyncModel extends Base
                 $report[$targetId] = array(
                     'status'   => 'partial',
                     'features' => $featureResults,
+                    'actions_skipped' => $actionsSkipped,
                     'error'    => null,
                 );
             } else {
                 $report[$targetId] = array(
                     'status'   => 'ok',
                     'features' => $featureResults,
+                    'actions_skipped' => $actionsSkipped,
                     'error'    => null,
                 );
             }

@@ -93,6 +93,17 @@ class ApplyTest extends Base
         $this->assertSame(['Source tag'], $this->getTagNames($target));
     }
 
+    /** Catches a web form that still accepts an id no project has. */
+    public function testWebFormRefusesAnUnknownTarget(): void
+    {
+        $source = $this->createProject('Source');
+        $this->createTag($source, 'Source tag');
+        $this->applyFromWizard($source, 999, 'POST', 'add_missing', []);
+
+        $this->assertSame([], $this->getTagNames(999));
+        $this->assertStringContainsString('999', $this->container['flash']->getMessage('failure'));
+    }
+
     private function applyFromWizard(int $source, int $target, string $method, string $mode, array $confirmation): void
     {
         session_set('user', $this->container['userModel']->getById(1));
@@ -632,8 +643,7 @@ class ApplyTest extends Base
         $this->assertArrayHasKey(FeatureSyncModel::FEATURE_TAGS, $report[$badTargetId]['features'],
             "Bad target must have a feature entry for the failed feature");
         $featureVal = $report[$badTargetId]['features'][FeatureSyncModel::FEATURE_TAGS];
-        $this->assertIsString($featureVal, "Failed feature entry must be an error string");
-        $this->assertStringContainsString('Simulated failure', $featureVal);
+        $this->assertSame('could not copy', $featureVal, 'The raw error must not reach the report');
 
         // Good target: status = ok AND tags were applied.
         $this->assertArrayHasKey($goodTarget, $report, "Good target must appear in report");
